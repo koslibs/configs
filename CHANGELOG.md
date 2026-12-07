@@ -1,5 +1,11 @@
 # @koslibs/configs
 
+## 3.1.0
+
+### Minor Changes
+
+- [#12](https://github.com/koslibs/configs/pull/12) [`a043f10`](https://github.com/koslibs/configs/commit/a043f1030ab1738f3f5a2b8b7926afcd0a16b3da) Thanks [@holypower777](https://github.com/holypower777)! - Add the opt-in eslint/react-strict preset for React component structure, JSX callbacks, hook grouping and Jotai atom access, with safe whitespace/brace fixes and regression fixtures.
+
 ## 3.0.0
 
 ### Major Changes
