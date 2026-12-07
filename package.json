@@ -66,6 +66,7 @@
         "./eslint": "./eslint/index.mjs",
         "./eslint/config": "./eslint/config.mjs",
         "./eslint/react": "./eslint/react.mjs",
+        "./eslint/react-strict": "./eslint/react-strict.mjs",
         "./prettier": "./prettier/index.js",
         "./rstest": {
             "types": "./rstest/index.d.ts",
@@ -93,7 +94,8 @@
         "@eslint/js": "9.36.0",
         "@rsbuild/plugin-react": "2.1.1",
         "@rstest/core": "0.12.2",
-        "@typescript-eslint/parser": "8.71.0",
+        "@stylistic/eslint-plugin": "6.1.0",
+        "@typescript-eslint/parser": "8.75.0",
         "eslint": "9.36.0",
         "eslint-config-prettier": "10.1.8",
         "eslint-plugin-import-helpers": "2.0.1",
@@ -104,7 +106,7 @@
         "lefthook": "2.0.13",
         "prettier": "3.6.2",
         "typescript": "5.7.2",
-        "typescript-eslint": "8.71.0"
+        "typescript-eslint": "8.75.0"
     },
     "devDependencies": {
         "@types/node": "24.10.4"
