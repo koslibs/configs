@@ -2,6 +2,154 @@
 
 Shared lint, format, test presets and release tooling for npm packages.
 
+## Strict React lint preset
+
+The strict preset is opt-in. It bundles its plugins and parser; consumers only need
+`@koslibs/configs`:
+
+```js
+import baseConfig from '@koslibs/configs/eslint';
+import strictReactConfig from '@koslibs/configs/eslint/react-strict';
+
+export default [...baseConfig, ...strictReactConfig];
+```
+
+Keep the strict preset **after** `eslint-config-prettier` (already included in the
+base preset). A later Prettier config would disable `curly` again. The existing
+`eslint/react` settings preset and the base preset retain their behavior.
+
+| Convention                                                                           | Enabled rule                                 |
+| ------------------------------------------------------------------------------------ | -------------------------------------------- |
+| Braces for every if/else and loop body                                               | `curly: ['error', 'all']`                    |
+| Blank lines before returns/control statements and after completed control/try blocks | `@stylistic/padding-line-between-statements` |
+| At most one blank line                                                               | `@stylistic/no-multiple-empty-lines`         |
+| One component per file, including private/nested components                          | `koslibs-react/one-component-per-file`       |
+| No inline arrow/function/bind values in JSX props, including ref                     | `koslibs-react/no-inline-jsx-functions`      |
+| Hook order and grouping                                                              | `koslibs-react/hook-order`                   |
+| One read/write hook for the same atom/store                                          | `koslibs-react/prefer-use-atom`              |
+| No stored JSX or JSX-returning helpers                                               | `koslibs-react/no-local-jsx`                 |
+
+For example, these patterns produce errors:
+
+```jsx
+if (!profile) return null; // Missing braces.
+const header = <Header />; // Stored JSX.
+const content = useMemo(() => <Content />, []); // Stored JSX through a hook.
+const buildContent = () => <Content />; // A helper, regardless of its name.
+const parts = { header: <Header /> }; // JSX in an object/array is also stored JSX.
+return <Button onClick={() => save(id)} />; // Inline prop callback.
+```
+
+Keep markup in immediate returns, including guard returns. JSX directly in props,
+conditional JSX and inline `.map()` callbacks in returned markup are allowed.
+Declare handlers before JSX, including inside map callbacks; passing existing
+handlers, props callbacks or state setters is allowed. No handler-name prefix is
+enforced. Extract components into separate files:
+
+```jsx
+export const Page = ({ items, onSelect }) => {
+    return items.map((item) => {
+        const handleSelect = () => {
+            onSelect(item.id);
+        };
+
+        return <Item key={item.id} onSelect={handleSelect} />;
+    });
+};
+```
+
+Hooks run in these groups: external library hooks, project custom hooks,
+`useState`, `useRef`, `useAtom`, `useAtomValue`, `useSetAtom`, `useApi` from
+`@koslibs/api`, then all other React hooks. Use one blank line between groups and
+no blank lines within a group. Ordinary declarations are not universally split.
+Named import aliases and namespace calls are resolved by lexical binding.
+
+Relative imports and locally defined custom hooks are project hooks by default.
+Configure project module aliases with full-module patterns (`*` matches any
+characters, including `/`):
+
+```js
+export default [
+    ...baseConfig,
+    ...strictReactConfig,
+    {
+        rules: {
+            'koslibs-react/hook-order': [
+                'error',
+                {
+                    projectImports: ['@/hooks/*', '@my-project/*', '~/*'],
+                },
+            ],
+        },
+    },
+];
+```
+
+A hook that depends on a later group stays after that group. Dependencies are
+followed through local `const` initializers and destructuring defaults:
+
+```js
+const profile = useAtomValue(profileAtom);
+const profileId = profile.id;
+
+const report = useReport(profileId);
+```
+
+Combine a read/write pair in the same store:
+
+```js
+// Error: useAtomValue(profileAtom) together with useSetAtom(profileAtom).
+const [profile, setProfile] = useAtom(profileAtom);
+```
+
+Read-only and write-only hooks remain valid. Different explicit store bindings are
+allowed. An implicit store and an explicit `getDefaultStore()` are kept separate,
+since the implicit store may come from a Provider.
+
+The analysis is local and syntactic; it does not load a TypeScript program,
+resolve re-exports, evaluate arbitrary calls/getters, or infer hook identity
+through arbitrary assignments. Custom hooks use React's `useX` naming convention;
+default imports must retain that convention. Component detection uses capitalized
+render functions, null-returning functions, explicit React `FC`/`FunctionComponent`
+annotations, React classes, `memo` and `forwardRef`.
+Anonymous inline map callbacks and ordinary data functions are not components.
+Jotai matching uses stable lexical bindings, static namespace exports and simple `const` aliases. Dynamic
+atom expressions, arbitrary object property reads and nonliteral/spread options with uncertain
+store identity are skipped. Hook dependency analysis follows `const` values,
+not mutations or arbitrary function execution. Computed scalar values such as
+`React.isValidElement(...)` remain valid. This preset complements React's
+Rules of Hooks; it does not replace that check.
+
+Autofix only adds required braces and adjusts blank lines. It never reorders
+hooks, merges atom hooks, moves components or extracts callbacks/markup. Gaps
+containing comments may require manual spacing changes to preserve comments.
+
+Exceptions are explicit consumer overrides; stories and fixtures are checked
+unless you opt them out:
+
+```js
+{
+    files: ['**/*.stories.{jsx,tsx}', '**/fixtures/**'],
+    rules: {
+        'koslibs-react/one-component-per-file': 'off',
+        'koslibs-react/no-local-jsx': 'off',
+    },
+}
+```
+
+Use the standard narrow ESLint directive when a single exception is justified:
+
+```jsx
+function Page() {
+    // eslint-disable-next-line koslibs-react/no-inline-jsx-functions -- Deliberate callback fixture.
+    return <Button onClick={() => save()} />;
+}
+```
+
+Regression tests include frozen GullEye source snapshots in
+`tests/fixtures/react-strict/gulleye`; tests parse those copies without importing
+or depending on GullEye.
+
 ## Release setup
 
 Install `@koslibs/configs` as a dev dependency and add these scripts to the consuming package:
